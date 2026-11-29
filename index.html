@@ -1759,9 +1759,9 @@ function sezioneContabileCliente(c){
   // Chiave = numero polizza se presente, altrimenti ID univoco della singola polizza
   const gruppi=new Map();
   polizze.forEach(p=>{
-    // Raggruppa per radice del numero polizza (parte prima di '/' o '-' o spazio)
-    // es. "123456/2024" e "123456/2025" → stessa radice "123456"
-    const radice=p.num?(p.num.split(/[\/\-\s]/)[0].trim()):null;
+    // Raggruppa per numero polizza: se contiene "cert." usa la parte prima di "cert."
+    // es. "123456 cert. 452" → radice "123456"; altrimenti usa il numero intero
+    const radice=p.num?(p.num.toLowerCase().includes('cert.')?p.num.substring(0,p.num.toLowerCase().indexOf('cert.')).trim():p.num.trim()):null;
     const chiave=radice?('num:'+radice):('id:'+p.id);
     if(!gruppi.has(chiave)){
       const tip=tipById(p.tipo);
