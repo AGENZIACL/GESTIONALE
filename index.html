@@ -760,6 +760,27 @@ textarea{resize:vertical;height:55px}
       <div class="form-group"><label>Scadenza *</label><input type="date" id="p-scad" oninput="sugPromo()"></div>
       <div class="form-group"><label>Premio annuo (€)</label><input type="number" id="p-premio" placeholder="0.00" min="0" step="0.01"></div>
       <div class="form-group"><label>Quota associativa (€)</label><input type="number" id="p-quota" placeholder="0.00" min="0" step="0.01"></div>
+      <div class="form-group" id="incassato-group">
+        <label>Pagamento</label>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <label style="display:flex;align-items:center;gap:5px;font-weight:normal;cursor:pointer">
+            <input type="radio" name="p-incassato" id="p-inc-si" value="si" onchange="toggleMetodoPagamento()">
+            <span style="color:#27ae60;font-weight:600">✓ Incassato</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:5px;font-weight:normal;cursor:pointer">
+            <input type="radio" name="p-incassato" id="p-inc-no" value="no" onchange="toggleMetodoPagamento()" checked>
+            <span style="color:#e74c3c;font-weight:600">✗ Non incassato</span>
+          </label>
+          <select id="p-metodo-pagamento" style="display:none;padding:4px 8px;border-radius:6px;border:1px solid #ccc;font-size:13px">
+            <option value="">— Metodo —</option>
+            <option value="pos">POS</option>
+            <option value="bancomat">Bancomat</option>
+            <option value="assegno">Assegno</option>
+            <option value="bonifico">Bonifico</option>
+            <option value="contanti">Contanti</option>
+          </select>
+        </div>
+      </div>
       <div class="form-group"><label>Compagnia</label><input id="p-comp" placeholder="es. Generali, AXA, Unipol..."></div>
       <div class="form-group"><label>Intermediario</label><input id="p-interm" placeholder="es. Broker, agente sub..."></div>
       <div class="form-group form-full"><label>Note polizza</label><textarea id="p-note" placeholder="Condizioni particolari, massimali, franchigie..."></textarea></div>
@@ -974,6 +995,11 @@ function aggiornaBtnDoc(){
   if(v&&v.startsWith('http')){btn.href=v;btn.classList.remove('disabled');}
   else{btn.href='#';btn.classList.add('disabled');}
 }
+function toggleMetodoPagamento(){
+  const inc=document.getElementById('p-inc-si').checked;
+  document.getElementById('p-metodo-pagamento').style.display=inc?'inline-block':'none';
+}
+
 function togglePromemoria(stato){
   const box=document.getElementById('promo-box');
   if(!box)return;
@@ -1204,7 +1230,10 @@ function rigaPolizza(c,p){
   const gt=p.stato==='annullata'?`Scad. ${fmtD(p.scad)}`:p.stato==='rinnovata'?`Rinnovata / Archiviata · scad. ${fmtD(p.scad)}`:(ss.d<0?`Scaduta da ${Math.abs(ss.d)} gg`:ss.d===0?'Scade oggi!':ss.d<=30?`Scade tra ${ss.d} gg`:`Scad. ${fmtD(p.scad)}`);
   const prTags=(p.stato==='viva')?tuttiPromo(p).map(pr=>`<span class="promo-tag ${pr.cls}" title="${pr.campo}: ${fmtD(pr.data)}">${pr.campo} ${pr.cls==='att'?'⚠ '+pr.label:pr.cls==='ogg'?'📞 oggi':pr.label}</span>`).join(''):'';
   const econVoci=[];
-  if(puo('econ')){if(p.fattura)econVoci.push(`Fattura: ${fmtE(p.fatturaImp)}`);if(p.lettera)econVoci.push(`Lettera: ${fmtE(p.letteraImp)}`);if(p.fatturainterm)econVoci.push(`Fatt. interm.: ${fmtE(p.fatturaIntermImp)}`);if(p.provv)econVoci.push(`Provvigioni: ${fmtE(p.provvImp)}`);}
+  if(puo('econ')){const badgeInc=p.incassato==='si'
+    ?`<span style="background:#d4edda;color:#27ae60;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600">✓ Incassato${p.metodoPagamento?' · '+p.metodoPagamento.charAt(0).toUpperCase()+p.metodoPagamento.slice(1):''}</span>`
+    :`<span style="background:#fde8e8;color:#c0392b;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600">✗ Non incassato</span>`;
+  if(p.fattura)econVoci.push(`Fattura: ${fmtE(p.fatturaImp)}`);if(p.lettera)econVoci.push(`Lettera: ${fmtE(p.letteraImp)}`);if(p.fatturainterm)econVoci.push(`Fatt. interm.: ${fmtE(p.fatturaIntermImp)}`);if(p.provv)econVoci.push(`Provvigioni: ${fmtE(p.provvImp)}`);}
   const kdrivePolizza=p.kdrive?`<a href="${p.kdrive}" target="_blank" rel="noopener" class="kdrive-link" title="Contratto/Quietanza"><i class="ti ti-file-invoice"></i> Contratto</a>`:'';
   const fiLink=p.fi?`<a href="${p.fi}" target="_blank" rel="noopener" class="kdrive-link" title="FI / Set" style="border-color:#533AB7;color:#533AB7"><i class="ti ti-book"></i> FI/Set</a>`:'';
   const dipLink=p.dip?`<a href="${p.dip}" target="_blank" rel="noopener" class="kdrive-link" title="DIP" style="border-color:#533AB7;color:#533AB7"><i class="ti ti-file-description"></i> DIP</a>`:'';
@@ -1225,6 +1254,7 @@ function rigaPolizza(c,p){
         ${(p.premio&&puo('econ'))?`<span><i class="ti ti-coin-euro" style="font-size:11px"></i> ${parseFloat(p.premio).toLocaleString('it-IT')}/a</span>`:''}
         ${(p.quota&&puo('econ'))?`<span><i class="ti ti-users" style="font-size:11px"></i> quota ${parseFloat(p.quota).toLocaleString('it-IT')}</span>`:''}
       </div>
+      ${badgeInc}
       ${econVoci.length?`<div class="polizza-econ">${econVoci.map(v=>`<span style="font-size:11px;color:var(--text2)">${v}</span>`).join('')}</div>`:''}
       ${prTags?`<div class="promo-tags">${prTags}</div>`:''}
       ${p.note?`<div style="font-size:11px;color:var(--text3);font-style:italic;margin-top:3px">${p.note}</div>`:''}
@@ -1278,6 +1308,12 @@ function apriModalPolizza(cid,pid){
       document.getElementById('p-tipo').value=p.tipo||'';
       document.getElementById('p-contratto').value=p.contratto||'nuovo';
       document.getElementById('p-stato').value=p.stato||'viva';
+    const incSiEl=document.getElementById('p-inc-si');
+    const incNoEl=document.getElementById('p-inc-no');
+    if(p.incassato==='si'){incSiEl.checked=true;incNoEl.checked=false;}else{incSiEl.checked=false;incNoEl.checked=true;}
+    const metEl=document.getElementById('p-metodo-pagamento');
+    metEl.value=p.metodoPagamento||'';
+    metEl.style.display=(p.incassato==='si')?'inline-block':'none';
       campiBase.forEach(f=>document.getElementById('p-'+f).value=p[f]||'');
       ['fattura','lettera','fatturainterm','provv'].forEach(k=>{if(p[k]){document.getElementById('p-'+k+'-chk').checked=true;document.getElementById('div-'+k).classList.add('vis');const impKey=k==='fattura'?'fatturaImp':k==='lettera'?'letteraImp':k==='fatturainterm'?'fatturaIntermImp':'provvImp';document.getElementById('p-'+k+'-imp').value=p[impKey]||'';}});
     }
@@ -1296,7 +1332,9 @@ function salvaPolizza(){
   const tipo=document.getElementById('p-tipo').value;const scad=document.getElementById('p-scad').value;const msg=document.getElementById('p-msg');
   if(!tipo||!scad){msg.className='form-msg err';msg.textContent='Tipologia e scadenza sono obbligatorie.';return;}
   const fatChk=document.getElementById('p-fattura-chk').checked;const letChk=document.getElementById('p-lettera-chk').checked;const fiChk=document.getElementById('p-fatturainterm-chk').checked;const prChk=document.getElementById('p-provv-chk').checked;
-  const obj={tipo,scad,num:document.getElementById('p-num').value.trim(),contratto:document.getElementById('p-contratto').value,stato:document.getElementById('p-stato').value,dec:document.getElementById('p-dec').value,p1:document.getElementById('p-p1').value,p2:document.getElementById('p-p2').value,p3:document.getElementById('p-p3').value,premio:document.getElementById('p-premio').value,comp:document.getElementById('p-comp').value.trim(),interm:document.getElementById('p-interm').value.trim(),note:document.getElementById('p-note').value.trim(),quota:document.getElementById('p-quota').value,kdrive:document.getElementById('p-kdrive').value.trim(),fi:document.getElementById('p-fi').value.trim(),dip:document.getElementById('p-dip').value.trim(),dipa:document.getElementById('p-dipa').value.trim(),fattura:fatChk,fatturaImp:fatChk?document.getElementById('p-fattura-imp').value:'',lettera:letChk,letteraImp:letChk?document.getElementById('p-lettera-imp').value:'',fatturainterm:fiChk,fatturaIntermImp:fiChk?document.getElementById('p-fatturainterm-imp').value:'',provv:prChk,provvImp:prChk?document.getElementById('p-provv-imp').value:''};
+  const incSi=document.getElementById('p-inc-si').checked;
+  const metodoPag=document.getElementById('p-metodo-pagamento').value;
+  const obj={tipo,scad,num:document.getElementById('p-num').value.trim(),contratto:document.getElementById('p-contratto').value,stato:document.getElementById('p-stato').value,dec:document.getElementById('p-dec').value,p1:document.getElementById('p-p1').value,p2:document.getElementById('p-p2').value,p3:document.getElementById('p-p3').value,premio:document.getElementById('p-premio').value,comp:document.getElementById('p-comp').value.trim(),interm:document.getElementById('p-interm').value.trim(),note:document.getElementById('p-note').value.trim(),quota:document.getElementById('p-quota').value,kdrive:document.getElementById('p-kdrive').value.trim(),fi:document.getElementById('p-fi').value.trim(),dip:document.getElementById('p-dip').value.trim(),dipa:document.getElementById('p-dipa').value.trim(),fattura:fatChk,fatturaImp:fatChk?document.getElementById('p-fattura-imp').value:'',lettera:letChk,letteraImp:letChk?document.getElementById('p-lettera-imp').value:'',fatturainterm:fiChk,fatturaIntermImp:fiChk?document.getElementById('p-fatturainterm-imp').value:'',provv:prChk,provvImp:prChk?document.getElementById('p-provv-imp').value:'',incassato:incSi?'si':'no',metodoPagamento:incSi?metodoPag:''};
   const c=db.clienti.find(x=>x.id===editPCli);if(!c)return;
   if(editPId){const idx=c.polizze.findIndex(x=>x.id===editPId);if(idx>=0)c.polizze[idx]={...c.polizze[idx],...obj};}
   else c.polizze.push({id:'p'+Date.now(),...obj});
@@ -1702,6 +1740,12 @@ function calcolaContabilitaCliente(c, annoFiltro){
     if(p.fatturainterm)tot.fatturainterm+=parseFloat(p.fatturaIntermImp)||0;
     if(p.provv)tot.provv+=parseFloat(p.provvImp)||0;
   });
+  // Non incassato: premio+quota se polizza non incassata
+  polizze.forEach(p=>{
+    if(p.incassato!=='si'){
+      tot.nonIncassato+=(parseFloat(p.premio)||0)+(parseFloat(p.quota)||0);
+    }
+  });
   return{polizze,tot};
 }
 
@@ -1759,7 +1803,7 @@ function renderContabilita(){
   if(!statsEl||!tabEl)return;
 
   // Calcolo totali generali
-  let totGen={premio:0,quota:0,lettera:0,fattura:0,fatturainterm:0,provv:0,clienti:0,polizze:0};
+  let totGen={premio:0,quota:0,lettera:0,fattura:0,fatturainterm:0,provv:0,clienti:0,polizze:0,nonIncassato:0};
   const righeClienti=[];
 
   db.clienti.forEach(c=>{
@@ -1771,6 +1815,7 @@ function renderContabilita(){
     totGen.fattura+=tot.fattura;
     totGen.fatturainterm+=tot.fatturainterm;
     totGen.provv+=tot.provv;
+    totGen.nonIncassato+=tot.nonIncassato||0;
     totGen.clienti++;
     totGen.polizze+=polizze.length;
     const totC=tot.premio+tot.quota+tot.lettera+tot.fattura+tot.fatturainterm; // senza provvigioni
@@ -1805,7 +1850,8 @@ function renderContabilita(){
     +'<div class="cont-stat"><div class="cont-stat-label">Fatture (tot.)</div><div class="cont-stat-num">'+fmtE(totFattGen)+'</div></div>'
     +'<div class="cont-stat"><div class="cont-stat-label">Provvigioni</div><div class="cont-stat-num">'+fmtE(totGen.provv)+'</div></div>'
     +'<div class="cont-stat" style="background:#EAF3DE;border-color:#639922"><div class="cont-stat-label" style="color:#3B6D11">Rimesse</div><div class="cont-stat-num" style="color:#3B6D11">'+fmtE(totRimesseGen)+'</div></div>'
-    +'<div class="cont-stat" style="background:#E6F1FB;border-color:#185FA5"><div class="cont-stat-label" style="color:#185FA5">Totale incassato</div><div class="cont-stat-num blu">'+fmtE(totIncassatoGen)+'</div></div>';
+    +'<div class="cont-stat" style="background:#E6F1FB;border-color:#185FA5"><div class="cont-stat-label" style="color:#185FA5">Totale incassato</div><div class="cont-stat-num blu">'+fmtE(totIncassatoGen)+'</div></div>'
+    +'<div class="cont-stat" style="background:#fde8e8;border-color:#c0392b"><div class="cont-stat-label" style="color:#c0392b">Non incassato</div><div class="cont-stat-num" style="color:#c0392b;font-weight:700">'+fmtE(totGen.nonIncassato||0)+'</div></div>';
 
   if(!righeClienti.length){
     tabEl.innerHTML='<div class="empty"><i class="ti ti-report-money"></i>Nessun dato per il periodo selezionato.</div>';
