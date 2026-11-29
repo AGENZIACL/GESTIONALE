@@ -1724,8 +1724,8 @@ function inizContabilita(){
 }
 
 function calcolaContabilitaCliente(c, annoFiltro){
+  // Includo TUTTE le polizze (anche annullate) — le annullate incassate devono entrare nel totale
   const polizze=c.polizze.filter(p=>{
-    if(p.stato==='annullata')return false;
     if(annoFiltro){
       const anno=p.scad?p.scad.substring(0,4):p.dec?p.dec.substring(0,4):'';
       if(anno!==annoFiltro)return false;
@@ -1735,19 +1735,15 @@ function calcolaContabilitaCliente(c, annoFiltro){
   let tot={premio:0,quota:0,lettera:0,fattura:0,fatturainterm:0,provv:0,nonIncassato:0};
   polizze.forEach(p=>{
     const inc=p.incassato==='si';
-    // Premio e quota entrano nel totale SOLO se incassati
     if(inc){
       tot.premio+=parseFloat(p.premio)||0;
       tot.quota+=parseFloat(p.quota)||0;
-    } else {
-      tot.nonIncassato+=(parseFloat(p.premio)||0)+(parseFloat(p.quota)||0);
-    }
-    // Compensi (lettera, fattura, ecc.) solo se incassato
-    if(inc){
       if(p.lettera)tot.lettera+=parseFloat(p.letteraImp)||0;
       if(p.fattura)tot.fattura+=parseFloat(p.fatturaImp)||0;
       if(p.fatturainterm)tot.fatturainterm+=parseFloat(p.fatturaIntermImp)||0;
       if(p.provv)tot.provv+=parseFloat(p.provvImp)||0;
+    } else {
+      tot.nonIncassato+=(parseFloat(p.premio)||0)+(parseFloat(p.quota)||0);
     }
   });
   return{polizze,tot};
@@ -1757,32 +1753,51 @@ function sezioneContabileCliente(c){
   const annoFiltro='';
   const {polizze,tot}=calcolaContabilitaCliente(c,annoFiltro);
   if(!polizze.length)return'';
-  const totComp=tot.lettera+tot.fattura+tot.fatturainterm+tot.provv;
-  const totGen=tot.premio+tot.quota+tot.lettera+tot.fattura+tot.fatturainterm; // totale incassato senza provvigioni
+  const totGen=tot.premio+tot.quota+tot.lettera+tot.fattura+tot.fatturainterm;
 
-  let righe=polizze.map(p=>{
-    const tip=tipById(p.tipo);
+  // Raggruppa per numero polizza (stessa polizza rinnovata più anni)
+  // Chiave = numero polizza se presente, altrimenti ID univoco della singola polizza
+  const gruppi=new Map();
+  polizze.forEach(p=>{
+    const chiave=p.num?('num:'+p.num):('id:'+p.id);
+    if(!gruppi.has(chiave)){
+      const tip=tipById(p.tipo);
+      gruppi.set(chiave,{
+        nome:tip.nome, num:p.num||'',
+        anni:0, pr:0, qt:0, let_:0, fat:0, fi:0, pv:0, nonInc:0
+      });
+    }
+    const g=gruppi.get(chiave);
     const inc=p.incassato==='si';
-    const pr=inc?(parseFloat(p.premio)||0):0;
-    const qt=inc?(parseFloat(p.quota)||0):0;
-    const let_=(inc&&p.lettera)?(parseFloat(p.letteraImp)||0):0;
-    const fat=(inc&&p.fattura)?(parseFloat(p.fatturaImp)||0):0;
-    const fi=(inc&&p.fatturainterm)?(parseFloat(p.fatturaIntermImp)||0):0;
-    const pv=(inc&&p.provv)?(parseFloat(p.provvImp)||0):0;
-    const nonInc=inc?0:((parseFloat(p.premio)||0)+(parseFloat(p.quota)||0));
-    const totP=pr+qt+let_+fat+fi; // totale incassato senza provvigioni
-    return '<tr>'
-      +'<td>'+tip.nome+(p.num?' <span style="font-size:10px;color:var(--text3)">'+p.num+'</span>':'')+'</td>'
-      +'<td class="num">'+(pr?fmtE(pr):'<span class="zero">—</span>')+'</td>'
-      +'<td class="num">'+(qt?fmtE(qt):'<span class="zero">—</span>')+'</td>'
-      +'<td class="num">'+(let_?fmtE(let_):'<span class="zero">—</span>')+'</td>'
-      +'<td class="num">'+(fat?fmtE(fat):'<span class="zero">—</span>')+'</td>'
-      +'<td class="num">'+(fi?fmtE(fi):'<span class="zero">—</span>')+'</td>'
-      +'<td class="num">'+(pv?fmtE(pv):'<span class="zero">—</span>')+'</td>'
-      +'<td class="num" style="color:#c0392b">'+(nonInc?fmtE(nonInc):'<span class="zero">—</span>')+'</td>'
+    if(inc){
+      g.anni++;
+      g.pr+=parseFloat(p.premio)||0;
+      g.qt+=parseFloat(p.quota)||0;
+      g.let_+=(p.lettera?(parseFloat(p.letteraImp)||0):0);
+      g.fat+=(p.fattura?(parseFloat(p.fatturaImp)||0):0);
+      g.fi+=(p.fatturainterm?(parseFloat(p.fatturaIntermImp)||0):0);
+      g.pv+=(p.provv?(parseFloat(p.provvImp)||0):0);
+    } else {
+      g.nonInc+=(parseFloat(p.premio)||0)+(parseFloat(p.quota)||0);
+    }
+  });
+
+  let righe='';
+  gruppi.forEach(g=>{
+    const totP=g.pr+g.qt+g.let_+g.fat+g.fi;
+    const anniLabel=g.anni>1?('<span style="display:inline-block;min-width:18px;text-align:center;background:#e9f0fb;color:#185FA5;border-radius:10px;font-size:10px;font-weight:700;padding:0 5px">×'+g.anni+'</span> '):'';
+    righe+='<tr>'
+      +'<td>'+anniLabel+g.nome+(g.num?' <span style="font-size:10px;color:var(--text3)">'+g.num+'</span>':'')+'</td>'
+      +'<td class="num">'+(g.pr?fmtE(g.pr):'<span class="zero">—</span>')+'</td>'
+      +'<td class="num">'+(g.qt?fmtE(g.qt):'<span class="zero">—</span>')+'</td>'
+      +'<td class="num">'+(g.let_?fmtE(g.let_):'<span class="zero">—</span>')+'</td>'
+      +'<td class="num">'+(g.fat?fmtE(g.fat):'<span class="zero">—</span>')+'</td>'
+      +'<td class="num">'+(g.fi?fmtE(g.fi):'<span class="zero">—</span>')+'</td>'
+      +'<td class="num">'+(g.pv?fmtE(g.pv):'<span class="zero">—</span>')+'</td>'
+      +'<td class="num" style="color:#c0392b">'+(g.nonInc?fmtE(g.nonInc):'<span class="zero">—</span>')+'</td>'
       +'<td class="num" style="font-weight:500">'+fmtE(totP)+'</td>'
       +'</tr>';
-  }).join('');
+  });
 
   return '<div style="margin-top:.75rem;padding-top:.75rem;border-top:0.5px solid var(--border)">'
     +'<div style="font-size:11px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:7px"><i class="ti ti-report-money"></i> Riepilogo contabile</div>'
