@@ -1759,11 +1759,14 @@ function sezioneContabileCliente(c){
   // Chiave = numero polizza se presente, altrimenti ID univoco della singola polizza
   const gruppi=new Map();
   polizze.forEach(p=>{
-    const chiave=p.num?('num:'+p.num):('id:'+p.id);
+    // Raggruppa per radice del numero polizza (parte prima di '/' o '-' o spazio)
+    // es. "123456/2024" e "123456/2025" → stessa radice "123456"
+    const radice=p.num?(p.num.split(/[\/\-\s]/)[0].trim()):null;
+    const chiave=radice?('num:'+radice):('id:'+p.id);
     if(!gruppi.has(chiave)){
       const tip=tipById(p.tipo);
       gruppi.set(chiave,{
-        nome:tip.nome, num:p.num||'',
+        nome:tip.nome, num:radice||'',
         anni:0, pr:0, qt:0, let_:0, fat:0, fi:0, pv:0, nonInc:0
       });
     }
