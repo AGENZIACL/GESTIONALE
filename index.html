@@ -760,14 +760,14 @@ textarea{resize:vertical;height:55px}
       <div class="form-group"><label>Scadenza *</label><input type="date" id="p-scad" oninput="sugPromo()"></div>
       <div class="form-group"><label>Premio annuo (€)</label><input type="number" id="p-premio" placeholder="0.00" min="0" step="0.01"></div>
       <div class="form-group"><label>Quota associativa (€)</label><input type="number" id="p-quota" placeholder="0.00" min="0" step="0.01"></div>
-      <div class="form-group" id="incassato-group">
+      <div class="form-group form-full" id="incassato-group">
         <label>Pagamento</label>
-        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <label style="display:flex;align-items:center;gap:5px;font-weight:normal;cursor:pointer">
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:nowrap">
+          <label style="display:flex;align-items:center;gap:5px;font-weight:normal;cursor:pointer;white-space:nowrap">
             <input type="radio" name="p-incassato" id="p-inc-si" value="si" onchange="toggleMetodoPagamento()">
             <span style="color:#27ae60;font-weight:600">✓ Incassato</span>
           </label>
-          <label style="display:flex;align-items:center;gap:5px;font-weight:normal;cursor:pointer">
+          <label style="display:flex;align-items:center;gap:5px;font-weight:normal;cursor:pointer;white-space:nowrap">
             <input type="radio" name="p-incassato" id="p-inc-no" value="no" onchange="toggleMetodoPagamento()" checked>
             <span style="color:#e74c3c;font-weight:600">✗ Non incassato</span>
           </label>
