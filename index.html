@@ -222,10 +222,10 @@ textarea{resize:vertical;height:55px}
 .cont-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:8px}
 .cont-title{font-size:15px;font-weight:500}
 .cont-sub{font-size:12px;color:var(--text2);margin-top:2px}
-.cont-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:1.25rem}
-.cont-stat{background:var(--bg2);border-radius:var(--r);padding:8px 10px;border:0.5px solid var(--border);min-width:90px}
-.cont-stat-label{font-size:11px;color:var(--text2);margin-bottom:3px}
-.cont-stat-num{font-size:18px;font-weight:500;color:var(--text)}
+.cont-stats{display:flex;flex-wrap:nowrap;gap:6px;margin-bottom:1.25rem;overflow-x:auto;padding-bottom:4px}
+.cont-stat{background:var(--bg2);border-radius:var(--r);padding:6px 10px;border:0.5px solid var(--border);min-width:0;flex:1 1 auto;white-space:nowrap}
+.cont-stat-label{font-size:10px;color:var(--text2);margin-bottom:3px}
+.cont-stat-num{font-size:14px;font-weight:500;color:var(--text)}
 .cont-stat-num.blu{color:#185FA5}
 .anno-filter{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 /* ===== STRUTTURA CARTELLE ===== */
